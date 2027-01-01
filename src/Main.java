@@ -75,8 +75,8 @@ public class Main extends Activity {
           SELF,
           "NexaStore",
           "Store · Deine Android-Apps verwalten.",
-          "0.4",
-          4,
+          "0.5",
+          5,
           "",
           "",
           "")
@@ -168,12 +168,17 @@ public class Main extends Activity {
     logo.setImageResource(getApplicationInfo().icon);
     top.addView(logo, dp(44), dp(44));
     grow(label(top, " NexaStore", 26, WHITE, true));
-    label(top, "DEV  0.4", 13, LIME, true);
+    label(top, "DEV  0.5", 13, LIME, true);
+    LinearLayout tools = box(page, true, 16);
     button(
-        box(page, true, 16),
-        "APK öffnen",
+        tools,
+        "Paket öffnen",
         true,
         () -> startActivityForResult(new Intent(this, Installer.class), 44));
+    button(tools, "Quellen", false, this::sources);
+    LinearLayout options = box(page, true, 8);
+    button(options, "Downloads", false, this::history);
+    button(options, "Einstellungen", false, this::settings);
     search = new EditText(this);
     search.setHint("Apps suchen");
     search.setHintTextColor(MUTED);
@@ -200,11 +205,11 @@ public class Main extends Activity {
           getPreferences(0).edit().putBoolean("beta", enabled).apply();
           check();
         });
-    box(page, false, 14).addView(beta);
+
     button(box(page, true, 18), "Nach Updates suchen", false, () -> check());
     label(
         page,
-        "Beim Start fragt NexaStore GitHub nach neuen Releases. Downloads starten nur auf deinen"
+        "Die Update-Suche nutzt GitHub. Downloads starten nur auf deinen"
             + " Wunsch. Alle drei Apps verwenden Testschlüssel.",
         14,
         MUTED,
@@ -222,7 +227,9 @@ public class Main extends Activity {
     setContentView(scroll);
     page.setFocusableInTouchMode(true);
     page.requestFocus();
-    check();
+    if (getIntent().getBooleanExtra("updates", false)) filter = 2;
+    if (prefs().getBoolean("startup", true) || filter == 2) check();
+    else draw();
   }
 
   protected void onResume() {
@@ -411,7 +418,7 @@ public class Main extends Activity {
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(8000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "NexaStore-Android/0.4");
+        c.setRequestProperty("User-Agent", "NexaStore-Android/0.5");
         int rc = c.getResponseCode();
         if (rc == 404) throw new FileNotFoundException();
         if (rc >= 300 && rc < 400) {
@@ -539,7 +546,11 @@ public class Main extends Activity {
                       ? "Prüfung unvollständig · Fehler: " + errors
                       : "Release-Prüfung abgeschlossen")
                   + (missing > 0 ? " · Ohne Release: " + missing : "");
-          runOnUiThread(() -> finishTask(msg));
+          runOnUiThread(
+              () -> {
+                finishTask(msg);
+                if (!isDestroyed()) notifyUpdates();
+              });
         });
   }
 
@@ -584,6 +595,7 @@ public class Main extends Activity {
             runOnUiThread(
                 () -> {
                   finishTask(a.name + " · APK geprüft");
+                  record(a.name + " " + a.version, "Download geprüft");
                   if (visible) confirm(a);
                   else ready = a;
                 });
@@ -595,6 +607,7 @@ public class Main extends Activity {
             runOnUiThread(
                 () -> {
                   finishTask(error);
+                  record(a.name, error);
                   if (visible) message(error);
                 });
           } finally {
@@ -605,5 +618,291 @@ public class Main extends Activity {
 
   void confirm(App a) {
     startActivityForResult(new Intent(this, Installer.class).putExtra("verified", a.hash), 44);
+  }
+
+  SharedPreferences prefs() {
+    return getPreferences(0);
+  }
+
+  void record(String name, String result) {
+    String line =
+        java.text.DateFormat.getDateTimeInstance(3, 3).format(new Date())
+            + "  ·  "
+            + name
+            + "\n"
+            + result;
+    String[] old = prefs().getString("history", "").split("\n\n");
+    for (int i = 0; i < Math.min(29, old.length); i++)
+      if (!old[i].isEmpty()) line += "\n\n" + old[i];
+    prefs().edit().putString("history", line).apply();
+  }
+
+  void history() {
+    new AlertDialog.Builder(this)
+        .setTitle("Downloads")
+        .setMessage(prefs().getString("history", "Noch keine Downloads."))
+        .setPositiveButton("Schließen", null)
+        .setNeutralButton("Verlauf löschen", (d, w) -> prefs().edit().remove("history").apply())
+        .show();
+  }
+
+  void settings() {
+    LinearLayout panel = box(null, false, 0);
+    panel.setPadding(dp(20), dp(10), dp(20), dp(14));
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(panel);
+    String[] keys = {"startup", "beta", "alerts"};
+    String[] labels = {
+      "Beim Start nach Updates suchen",
+      "Beta-Versionen einbeziehen",
+      "Bei gefundenen Updates benachrichtigen"
+    };
+    for (int i = 0; i < keys.length; i++) {
+      String key = keys[i];
+      CheckBox cb = new CheckBox(this);
+      cb.setText(labels[i]);
+      cb.setMinHeight(dp(52));
+      cb.setTextColor(WHITE);
+      cb.setChecked(prefs().getBoolean(key, i == 0));
+      if (i == 1) cb.setEnabled(!running);
+      cb.setOnCheckedChangeListener(
+          (v, on) -> {
+            prefs().edit().putBoolean(key, on).apply();
+            if (key.equals("beta")) beta.setChecked(on);
+            if (key.equals("alerts")) {
+              if (!on) getSystemService(NotificationManager.class).cancel(5);
+              else if (Build.VERSION.SDK_INT >= 33
+                  && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                      != PackageManager.PERMISSION_GRANTED)
+                requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 55);
+            }
+          });
+      panel.addView(cb);
+    }
+    label(
+        panel,
+        "Hinweise erscheinen nach einer Suche. Es läuft kein Hintergrunddienst.",
+        14,
+        MUTED,
+        false);
+    new AlertDialog.Builder(this)
+        .setTitle("Einstellungen")
+        .setView(scroll)
+        .setPositiveButton("Fertig", null)
+        .show();
+  }
+
+  public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+    super.onRequestPermissionsResult(code, names, results);
+    if (code == 55 && (results.length == 0 || results[0] != PackageManager.PERMISSION_GRANTED)) {
+      prefs().edit().putBoolean("alerts", false).apply();
+      message("Android hat Benachrichtigungen nicht erlaubt.");
+    }
+  }
+
+  void notifyUpdates() {
+    if (!prefs().getBoolean("alerts", false)) return;
+    NotificationManager nm = getSystemService(NotificationManager.class);
+    if (!nm.areNotificationsEnabled()) return;
+    List<String> names = new ArrayList<>();
+    for (App a : apps) {
+      PackageInfo pi = installed(a);
+      if (pi != null
+          && trusted(a, pi)
+          && (a.code > 0
+              ? pi.getLongVersionCode() < a.code
+              : Versions.newer(a.version, pi.versionName))) names.add(a.name + " " + a.version);
+    }
+    if (names.isEmpty()) {
+      nm.cancel(5);
+      return;
+    }
+    nm.createNotificationChannel(
+        new NotificationChannel("updates", "App-Updates", NotificationManager.IMPORTANCE_DEFAULT));
+    PendingIntent open =
+        PendingIntent.getActivity(
+            this,
+            5,
+            new Intent(this, Main.class)
+                .putExtra("updates", true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    nm.notify(
+        5,
+        new Notification.Builder(this, "updates")
+            .setContentTitle("Updates verfügbar")
+            .setContentText(String.join(", ", names))
+            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .build());
+  }
+
+  Set<String> repos() {
+    return new TreeSet<>(prefs().getStringSet("repos", Collections.emptySet()));
+  }
+
+  void sources() {
+    LinearLayout panel = box(null, false, 0);
+    panel.setPadding(dp(18), dp(8), dp(18), dp(10));
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(panel);
+    label(panel, "Öffentliche GitHub-Projekte", 17, LIME, true);
+    label(
+        panel,
+        "Tippe auf ein Projekt, um seine Releases zu sehen. Prüfe vor dem Installieren die"
+            + " Herkunft.",
+        14,
+        MUTED,
+        false);
+    EditText input = new EditText(this);
+    input.setHint("Inhaber/Projekt oder GitHub-Link");
+    input.setSingleLine(true);
+    panel.addView(input);
+    AlertDialog d =
+        new AlertDialog.Builder(this)
+            .setTitle("Quellen")
+            .setView(scroll)
+            .setPositiveButton("Fertig", null)
+            .create();
+    button(
+        box(panel, true, 8),
+        "Hinzufügen",
+        true,
+        () -> {
+          String repo = Archive.repo(input.getText().toString());
+          if (repo == null) {
+            input.setError("Beispiel: oskar1mobile/Schnittfix");
+            return;
+          }
+          Set<String> names = repos();
+          names.add(repo);
+          prefs().edit().putStringSet("repos", names).apply();
+          d.dismiss();
+          sources();
+        });
+    for (String repo : repos()) {
+      label(panel, repo, 16, WHITE, true);
+      LinearLayout row = box(panel, true, 4);
+      button(
+          row,
+          "Releases",
+          false,
+          () -> {
+            if (running) {
+              message("Bitte laufende Prüfung abwarten.");
+              return;
+            }
+            d.dismiss();
+            releases(repo);
+          });
+      button(
+          row,
+          "Entfernen",
+          false,
+          () -> {
+            Set<String> names = repos();
+            names.remove(repo);
+            prefs().edit().putStringSet("repos", names).apply();
+            d.dismiss();
+            sources();
+          });
+    }
+    d.show();
+  }
+
+  void releases(String repo) {
+    running = true;
+    report = "Releases werden geladen …";
+    draw();
+    boolean previews = beta.isChecked();
+    worker.execute(
+        () -> {
+          try {
+            ByteArrayOutputStream data = new ByteArrayOutputStream();
+            fetch(
+                "https://api.github.com/repos/" + repo + "/releases?per_page=10",
+                data,
+                2097152,
+                null);
+            JSONArray releases = new JSONArray(data.toString("UTF-8"));
+            List<String> labels = new ArrayList<>(),
+                urls = new ArrayList<>(),
+                hashes = new ArrayList<>();
+            for (int j = 0; j < releases.length(); j++) {
+              JSONObject release = releases.getJSONObject(j);
+              boolean preview = release.optBoolean("prerelease");
+              if (release.optBoolean("draft") || preview && !previews) continue;
+              JSONArray assets = release.getJSONArray("assets");
+              for (int k = 0; k < assets.length(); k++) {
+                JSONObject asset = assets.getJSONObject(k);
+                String url = asset.getString("browser_download_url"),
+                    hash = asset.optString("digest");
+                if (!url.startsWith("https://github.com/" + repo + "/releases/download/")
+                    || !url.endsWith(".apk")
+                    || !hash.matches("sha256:[a-f0-9]{64}")) continue;
+                labels.add(
+                    (preview ? "Beta · " : "")
+                        + release.optString("tag_name")
+                        + " · "
+                        + asset.getString("name"));
+                urls.add(url);
+                hashes.add(hash.substring(7));
+              }
+            }
+            runOnUiThread(
+                () -> {
+                  finishTask(labels.isEmpty() ? "Keine APK mit SHA-256 gefunden." : repo);
+                  if (!visible || labels.isEmpty()) return;
+                  new AlertDialog.Builder(this)
+                      .setTitle(repo)
+                      .setItems(
+                          labels.toArray(new String[0]),
+                          (d, n) -> external(repo, urls.get(n), hashes.get(n)))
+                      .setNegativeButton("Abbrechen", null)
+                      .show();
+                });
+          } catch (Exception e) {
+            runOnUiThread(() -> finishTask("Projekt oder Releases nicht erreichbar."));
+          }
+        });
+  }
+
+  void external(String repo, String url, String hash) {
+    if (running) return;
+    running = true;
+    report = "Download · " + repo;
+    draw();
+    progress.setVisibility(View.VISIBLE);
+    App item = new App(repo, "", repo, "", "", 0, hash, "", "");
+    worker.execute(
+        () -> {
+          File tmp = null;
+          try {
+            tmp = File.createTempFile("external-", ".apk", getCacheDir());
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (OutputStream out = new DigestOutputStream(new FileOutputStream(tmp), digest)) {
+              fetch(url, out, ApkChecks.LIMIT, item);
+            }
+            if (!hash.equals(hex(digest.digest()))
+                || !tmp.renameTo(new File(getCacheDir(), hash + ".apk"))) throw new IOException();
+            runOnUiThread(
+                () -> {
+                  finishTask("GitHub-Prüfsumme stimmt");
+                  record(repo, "Download geprüft");
+                  if (visible) confirm(item);
+                  else ready = item;
+                });
+          } catch (Exception e) {
+            runOnUiThread(
+                () -> {
+                  finishTask("Download oder Prüfung fehlgeschlagen.");
+                  record(repo, report);
+                });
+          } finally {
+            if (tmp != null) tmp.delete();
+          }
+        });
   }
 }

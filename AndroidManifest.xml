@@ -1,6 +1,7 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.oskar1mobile.nexastore" android:versionCode="4" android:versionName="0.4">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="de.oskar1mobile.nexastore" android:versionCode="5" android:versionName="0.5">
  <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
  <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
  <queries><package android:name="de.schnittfix.local"/><package android:name="app.wifianalyzer"/></queries>
  <application android:allowBackup="false" android:usesCleartextTraffic="false" android:label="NexaStore" android:icon="@drawable/logo" android:theme="@android:style/Theme.Material.NoActionBar">

@@ -119,10 +119,7 @@ public class Installer extends Activity {
           startActivityForResult(
               new Intent(Intent.ACTION_OPEN_DOCUMENT)
                   .addCategory(Intent.CATEGORY_OPENABLE)
-                  .setType("*/*")
-                  .putExtra(
-                      Intent.EXTRA_MIME_TYPES,
-                      new String[] {MIME, "application/octet-stream", "application/zip"}),
+                  .setType("*/*"),
               PICK);
         } catch (Exception e) {
           done("Kein Dateimanager verfügbar.");
@@ -132,6 +129,7 @@ public class Installer extends Activity {
     } else done("Bitte öffne eine APK aus dem Store oder dem Dateimanager.");
   }
 
+  final Archive archive = new Archive();
   Uri source;
 
   protected void onSaveInstanceState(Bundle b) {
@@ -187,18 +185,21 @@ public class Installer extends Activity {
               sha = expected;
               apk = new File(getCacheDir(), sha + ".apk");
             }
+            File target = expected == null ? archive.unpack(apk) : apk;
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
             PackageManager pm = getPackageManager();
             PackageInfo info =
                 pm.getPackageArchiveInfo(
-                    apk.getPath(),
+                    target.getPath(),
                     PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_PERMISSIONS);
-            if (info == null
-                || info.applicationInfo == null
-                || info.applicationInfo.splitNames != null
-                    && info.applicationInfo.splitNames.length > 0) throw new IOException();
+            if (info == null || info.applicationInfo == null) throw new IOException("format");
+            int splits = info.splitNames == null ? 0 : info.splitNames.length;
+            if (splits + 1 != Math.max(1, archive.files.size())) throw new IOException("format");
             id = info.packageName;
             ApplicationInfo ai = info.applicationInfo;
-            ai.sourceDir = ai.publicSourceDir = apk.getAbsolutePath();
+            if (!target.isDirectory()) ai.sourceDir = ai.publicSourceDir = target.getAbsolutePath();
+            else if (ai.sourceDir == null || !archive.files.contains(new File(ai.sourceDir)))
+              throw new IOException("format");
             String name = ai.loadLabel(pm).toString().replaceAll("[\\p{Cntrl}\\p{Cf}]", " ").trim();
             if (name.length() > 80) name = name.substring(0, 80) + "…";
             String label = name;
@@ -221,7 +222,7 @@ public class Installer extends Activity {
                         ? signer(pm.getPackageInfo(SELF, PackageManager.GET_SIGNING_CERTIFICATES))
                         : a.cert;
                 if (sha.equals(a.hash)) match = true;
-                else if (expected == null
+                else if (!(archive.files.size() == 1 && hex(archive.digests.get(0)).equals(a.hash))
                     && !a.hash.isEmpty()
                     && a.code == info.getLongVersionCode()) mismatch = true;
               }
@@ -249,6 +250,14 @@ public class Installer extends Activity {
                   logo.setImageDrawable(icon);
                   body.addView(logo, dp(62), dp(62));
                   text(body, label, 24, WHITE);
+                  if (!archive.files.isEmpty())
+                    text(
+                        body,
+                        "Archiv · "
+                            + archive.files.size()
+                            + " APK-Dateien · SHA-256 für das gesamte Archiv",
+                        14,
+                        LIME);
                   text(body, id, 15, LIME).setTextIsSelectable(true);
                   text(
                       body,
@@ -281,7 +290,7 @@ public class Installer extends Activity {
                   text(
                       body,
                       knownHash
-                          ? "SHA-256 · stimmt mit dem Katalog überein"
+                          ? "SHA-256 · mit Referenzwert abgeglichen"
                           : "SHA-256 · kein Referenzwert",
                       14,
                       MUTED);
@@ -305,13 +314,16 @@ public class Installer extends Activity {
                       MUTED);
                 });
           } catch (Exception e) {
+            archive.close();
             if (owned && apk != null) apk.delete();
             runOnUiThread(
                 () ->
                     done(
                         "size".equals(e.getMessage())
-                            ? "APK größer als 512 MiB."
-                            : "Datei nicht lesbar oder keine einzelne APK."));
+                            ? "Maximal 512 MiB und 64 APK-Dateien."
+                            : "obb".equals(e.getMessage())
+                                ? "Archive mit OBB-Daten werden nicht unterstützt."
+                                : "Datei nicht lesbar oder kein kompatibles APK-Paket."));
           }
         });
   }
@@ -339,31 +351,40 @@ public class Installer extends Activity {
           try {
             SessionParams params = new SessionParams(SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(id);
-            params.setSize(apk.length());
+            boolean packed = !archive.files.isEmpty();
+            long length = packed ? archive.total : apk.length();
+            params.setSize(length);
             if (Build.VERSION.SDK_INT >= 31)
               params.setRequireUserAction(SessionParams.USER_ACTION_REQUIRED);
             sid = manager.createSession(params);
             session = sid;
             active.put(sid, new WeakReference<>(this));
             try (Session s = manager.openSession(sid)) {
-              long length = apk.length();
-              try (InputStream in = new FileInputStream(apk);
-                  OutputStream out = s.openWrite("base.apk", 0, length)) {
-                int[] last = {-1};
-                byte[] digest =
-                    ApkChecks.copy(
-                        in,
-                        out,
-                        ApkChecks.LIMIT,
-                        n -> {
-                          int p = Versions.percent(n, length);
-                          if (last[0] != p) {
-                            last[0] = p;
-                            runOnUiThread(() -> bar.setProgress(p));
-                          }
-                        });
-                if (!sha.equals(hex(digest))) throw new SecurityException();
-                s.fsync(out);
+              long completed = 0;
+              for (int j = 0; j < (packed ? archive.files.size() : 1); j++) {
+                File part = packed ? archive.files.get(j) : apk;
+                long offset = completed;
+                completed += part.length();
+                try (InputStream in = new FileInputStream(part);
+                    OutputStream out = s.openWrite("part" + j + ".apk", 0, part.length())) {
+                  int[] last = {-1};
+                  byte[] digest =
+                      ApkChecks.copy(
+                          in,
+                          out,
+                          ApkChecks.LIMIT,
+                          n -> {
+                            int p = Versions.percent((int) (offset + n), length);
+                            if (last[0] != p) {
+                              last[0] = p;
+                              runOnUiThread(() -> bar.setProgress(p));
+                            }
+                          });
+                  if (packed
+                      ? !java.security.MessageDigest.isEqual(archive.digests.get(j), digest)
+                      : !sha.equals(hex(digest))) throw new SecurityException();
+                  s.fsync(out);
+                }
               }
               if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
               Intent result = new Intent(this, Result.class).setAction(SELF + ".RESULT." + sid);
@@ -481,6 +502,17 @@ public class Installer extends Activity {
       if (ref != null && ref.get() == this) active.remove(session, ref);
     }
     work.shutdownNow();
+    if (work.isTerminated()) archive.close();
+    else
+      new Thread(
+              () -> {
+                try {
+                  work.awaitTermination(1, java.util.concurrent.TimeUnit.MINUTES);
+                } catch (InterruptedException ignored) {
+                }
+                archive.close();
+              })
+          .start();
     if (owned && apk != null) apk.delete();
     super.onDestroy();
   }

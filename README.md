@@ -1,18 +1,25 @@
 # NexaStore für Android
 
-Entwicklungsstand 0.4 · Android 10 oder neuer · Deutsch · MIT
+Entwicklungsstand 0.5 · Android 10 oder neuer · Deutsch · MIT
 
 NexaStore zeigt Schnittfix, WLAN-Analyzer und den Store selbst. Die App hat eine Suche und Ansichten für installierte Apps und Updates. Über „App-Info“ öffnest du die Android-Einstellungen der jeweiligen App. Die Oberfläche nutzt native Android-Widgets mit eigenem dunklen Design.
 
-## Integrierter Installer in 0.4
+## Neuerungen gegenüber der [Beta 0.4](https://github.com/oskar1mobile/NexaStore/releases/tag/v0.4-beta)
 
-Öffne über „APK öffnen“ eine einzelne APK bis 512 MiB. Alternativ kannst du im Dateimanager „Öffnen mit“ und „NexaStore Installer“ wählen, sofern er das APK-Format und die Auswahl der App unterstützt. Dafür ist kein allgemeiner Speicherzugriff nötig. Store-Downloads öffnen dieselbe Vorschau.
+- **Paket öffnen** erkennt einzelne APKs und experimentell unverschlüsselte ZIP-basierte XAPK-, APKM- oder APKS-Dateien. Die Dateiauswahl zeigt alle Dateien, da einige Dateimanager keine eigenen Typen für diese Archive melden.
+- **Quellen** speichert öffentliche GitHub-Projekte als Inhaber/Projekt. Über „Releases“ wählst du APKs aus den letzten zehn Releases mit GitHub-SHA-256. Die Prüfsumme bestätigt die Übereinstimmung mit dem Download. Prüfe selbst, ob du dem Herausgeber vertraust. Eigene Quellen werden manuell abgefragt und erhalten keine automatischen Updates.
+- **Downloads** zeigt bis zu 30 lokale Download-Ergebnisse. Der Verlauf kann gelöscht werden. Er dokumentiert keine Installationen.
+- **Einstellungen** steuert die Suche beim Start, Betas und optionale Android-Benachrichtigungen bei gefundenen Updates für die drei integrierten Apps. Es gibt keinen periodischen Hintergrunddienst.
+
+## Integrierter Installer
+
+Öffne über „Paket öffnen“ eine einzelne APK bis 512 MiB. Alternativ kannst du im Dateimanager „Öffnen mit“ und „NexaStore Installer“ wählen, sofern er das APK-Format und die Auswahl der App unterstützt. Dafür ist kein allgemeiner Speicherzugriff nötig. Store-Downloads öffnen dieselbe Vorschau.
 
 Die Vorschau zeigt App-Symbol, Name, Version, Paketname, Größe, Mindest-API, angeforderte Berechtigungen und Fingerabdrücke für Datei und Zertifikat. Ein unbekannter Hash belegt keine Herkunft. Vertraue nur bekannten Quellen. Die Prüfung ersetzt keinen Malware-Scan. Bei lokalen Dateien wird der Hash mit passenden eingebauten Katalogversionen verglichen. Android kann die Sichtbarkeit installierter Apps einschränken und prüft das Paket abschließend selbst.
 
 Nach „Installieren“ oder „Aktualisieren“ zeigt der Balken das Kopieren in die Android-Installationssitzung. Android fordert eine Bestätigung an. Danach erscheint das Ergebnis. Bei einem Selbstupdate kann Android NexaStore beenden. Lokale Dateien werden in den privaten Cache kopiert und bei normalem Schließen wieder entfernt.
 
-Nur einzelne APKs werden unterstützt. Keine Split-Pakete, APKS, APKM oder XAPK. APKs mit mehreren gleichzeitigen Signaturen oder geändertem Zertifikat können abgelehnt werden.
+Archive dürfen bis zu 64 APKs und 512 MiB entpackte APK-Daten enthalten. Nur ein zusammengehöriger, bereits für das Gerät ausgewählter Satz aus Basis-APK und optionalen Splits wird unterstützt, sofern Android den Satz als Paket lesen kann. Keine automatische Geräteauswahl aus mehreren Varianten, keine verschlüsselten Archive und keine OBB-Daten. Der Archivtest prüft das Entpacken. Eine Installation der Splits auf einem Android-Gerät steht noch aus. APKs mit mehreren gleichzeitigen Signaturen oder geändertem Zertifikat können abgelehnt werden.
 
 ## Änderungen seit der [Beta 0.2](https://github.com/oskar1mobile/NexaStore/releases/tag/v0.2-beta)
 
@@ -20,7 +27,7 @@ Nur einzelne APKs werden unterstützt. Keine Split-Pakete, APKS, APKM oder XAPK.
 - Installierte Apps erscheinen mit ihrem Android-Symbol.
 - „Auch Beta-Versionen suchen“ bezieht die letzten 20 GitHub-Veröffentlichungen pro Projekt ein. Die Einstellung ist standardmäßig aus und bleibt auf dem Gerät gespeichert. Vorabversionen dürfen ein Tag wie v0.4-beta mit versionName 0.4 haben. Der Versionsvergleich ist numerisch. Eine reguläre Veröffentlichung mit derselben Versionsnummer wird daher nicht als Update erkannt.
 
-Dieser Entwicklungsstand verwendet weiterhin den Testschlüssel. Für 0.4 ist ein manueller Test auf Android offen. Der Programmcode wird in einem eigenen Branch entwickelt.
+Dieser Entwicklungsstand verwendet weiterhin den Testschlüssel. Für 0.5 ist ein manueller Test auf Android offen. Der Programmcode wird in einem eigenen Branch entwickelt.
 
 ## Testen
 
@@ -33,7 +40,7 @@ Dieser Entwicklungsstand verwendet weiterhin den Testschlüssel. Für 0.4 ist ei
 
 ## Downloads und Updates
 
-Beim Start und auf Knopfdruck fragt die App über HTTPS die neuesten öffentlichen GitHub-Releases der drei Projekte unter oskar1mobile ab. Dabei sieht GitHub unter anderem die IP-Adresse. Die Liste installierter Apps wird nicht übertragen. Keine Analyse-SDKs, keine Werbung und keine Hintergrundinstallation.
+Bei aktivierter Startprüfung und auf Knopfdruck fragt die App über HTTPS die neuesten öffentlichen GitHub-Releases der drei Projekte unter oskar1mobile ab. Dabei sieht GitHub unter anderem die IP-Adresse. Die Liste installierter Apps wird nicht übertragen. Keine Analyse-SDKs, keine Werbung und keine Hintergrundinstallation.
 
 Die Startversionen sind Schnittfix 0.2 und WLAN-Analyzer 0.1.0. Der Store enthält nur Links, Prüfsummen und Zertifikatsfingerabdrücke. Heruntergeladene APKs verbleiben im privaten Cache, bis er geleert wird. Die MIT-Lizenz dieses Projekts gilt nicht für die verlinkten Apps.
 
@@ -52,12 +59,13 @@ bash build.sh
 unset STOREPASS
 ```
 
-Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.4.apk.
+Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.5.apk.
 
 ```bash
-javac -d out/check src/Versions.java src/ApkChecks.java tests/*.java
+javac -d out/check src/Versions.java src/ApkChecks.java src/Archive.java tests/*.java
 java -cp out/check de.oskar1mobile.nexastore.InstallerCheck
 java -cp out/check de.oskar1mobile.nexastore.Check
+java -cp out/check de.oskar1mobile.nexastore.ArchiveCheck out/NexaStore-0.5.apk
 ```
 
 Der Quellcode wurde mit generativer KI erstellt. Beiträge und Tests auf echten Geräten sind willkommen.
