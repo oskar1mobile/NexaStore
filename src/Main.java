@@ -30,6 +30,7 @@ public class Main extends Activity {
   static class App {
     final String repo, id, name, desc, cert;
     volatile String url, hash, version;
+    boolean preview;
     int code;
 
     App(String r, String i, String n, String d, String v, int c, String h, String s, String path) {
@@ -71,8 +72,8 @@ public class Main extends Activity {
         SELF,
         "NexaStore",
         "Store · Deine Android-Apps verwalten.",
-        "0.2",
-        2,
+        "0.3",
+        3,
         "",
         "",
         "")
@@ -80,6 +81,12 @@ public class Main extends Activity {
   final ExecutorService worker = Executors.newSingleThreadExecutor();
   LinearLayout list, tabs;
   TextView status;
+  ProgressBar progress;
+  CheckBox beta;
+  final String[] originalVersions = {apps[0].version, apps[1].version, apps[2].version};
+  final String[] originalUrls = {apps[0].url, apps[1].url, apps[2].url};
+  final String[] originalHashes = {apps[0].hash, apps[1].hash, apps[2].hash};
+  final int[] originalCodes = {apps[0].code, apps[1].code, apps[2].code};
   EditText search;
   int filter;
   boolean running, visible;
@@ -156,7 +163,7 @@ public class Main extends Activity {
     logo.setImageResource(getApplicationInfo().icon);
     top.addView(logo, dp(44), dp(44));
     grow(label(top, " NexaStore", 26, WHITE, true));
-    label(top, "BETA  0.2", 13, LIME, true);
+    label(top, "DEV  0.3", 13, LIME, true);
     search = new EditText(this);
     search.setHint("Apps suchen");
     search.setHintTextColor(MUTED);
@@ -168,7 +175,22 @@ public class Main extends Activity {
     tabs = box(page, true, 14);
     status = label(page, "", 14, MUTED, false);
     status.setPadding(dp(4), dp(16), dp(4), 0);
+    progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+    progress.setProgressTintList(android.content.res.ColorStateList.valueOf(LIME));
+    progress.setVisibility(View.GONE);
+    page.addView(progress, -1, dp(14));
     list = box(page, false, 0);
+    beta = new CheckBox(this);
+    beta.setText("Auch Beta-Versionen suchen");
+    beta.setTextColor(WHITE);
+    beta.setMinHeight(dp(48));
+    beta.setChecked(getPreferences(0).getBoolean("beta", false));
+    beta.setOnCheckedChangeListener(
+        (v, enabled) -> {
+          getPreferences(0).edit().putBoolean("beta", enabled).apply();
+          check();
+        });
+    box(page, false, 14).addView(beta);
     button(box(page, true, 18), "Nach Updates suchen", false, () -> check());
     label(
         page,
@@ -249,6 +271,7 @@ public class Main extends Activity {
   }
 
   void draw() {
+    beta.setEnabled(!running);
     tabs.removeAllViews();
     list.removeAllViews();
     status.setText(report);
@@ -269,7 +292,9 @@ public class Main extends Activity {
       PackageInfo pi = installed(a);
       boolean update =
           pi != null
-              && (a.code > 0 ? pi.getLongVersionCode() < a.code : Versions.newer(a.version, pi.versionName));
+              && (a.code > 0
+                  ? pi.getLongVersionCode() < a.code
+                  : Versions.newer(a.version, pi.versionName));
       if ((filter == 1 && pi == null)
           || (filter == 2 && !update)
           || !(a.name + " " + a.desc).toLowerCase(Locale.ROOT).contains(term)) continue;
@@ -277,10 +302,16 @@ public class Main extends Activity {
       card.setBackground(shape(a == apps[0] ? 0xff1c2b23 : PANEL, 22));
       card.setPadding(dp(16), dp(14), dp(16), dp(16));
       LinearLayout row = box(card, true, 0);
-      TextView icon = label(row, a == apps[0] ? "✂" : a == apps[1] ? "Wi" : "N", 22, BG, true);
-      icon.setBackground(shape(a == apps[1] ? 0xff80caff : LIME, 15));
-      icon.setGravity(Gravity.CENTER);
-      icon.setLayoutParams(new LinearLayout.LayoutParams(dp(50), dp(50)));
+      if (pi != null && pi.applicationInfo != null) {
+        ImageView installedIcon = new ImageView(this);
+        installedIcon.setImageDrawable(pi.applicationInfo.loadIcon(getPackageManager()));
+        row.addView(installedIcon, dp(50), dp(50));
+      } else {
+        TextView icon = label(row, a == apps[0] ? "✂" : a == apps[1] ? "Wi" : "N", 22, BG, true);
+        icon.setBackground(shape(a == apps[1] ? 0xff80caff : LIME, 15));
+        icon.setGravity(Gravity.CENTER);
+        icon.setLayoutParams(new LinearLayout.LayoutParams(dp(50), dp(50)));
+      }
       LinearLayout title = box(row, false, 0);
       grow(title);
       title.setPadding(dp(12), 0, 0, 0);
@@ -294,6 +325,7 @@ public class Main extends Activity {
           LIME,
           false);
       label(card, a.desc, 15, MUTED, false);
+      if (a.preview) label(card, "Vorabversion · Beta", 14, 0xffffba96, true);
       boolean valid = pi == null || trusted(a, pi);
       if (!valid) label(card, "Andere Signatur · Update gesperrt", 14, 0xffffba96, true);
       LinearLayout buttons = box(card, true, 10);
@@ -361,7 +393,7 @@ public class Main extends Activity {
     }
   }
 
-  void fetch(String url, OutputStream out, int limit) throws Exception {
+  void fetch(String url, OutputStream out, int limit, App download) throws Exception {
     for (int redirects = 0; redirects < 6; redirects++) {
       URL u = new URL(url);
       String h = u.getHost();
@@ -374,7 +406,7 @@ public class Main extends Activity {
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(8000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "NexaStore-Android/0.2");
+        c.setRequestProperty("User-Agent", "NexaStore-Android/0.3");
         int rc = c.getResponseCode();
         if (rc == 404) throw new FileNotFoundException();
         if (rc >= 300 && rc < 400) {
@@ -384,10 +416,31 @@ public class Main extends Activity {
         if (rc != 200) throw new IOException();
         try (InputStream in = c.getInputStream()) {
           byte[] buffer = new byte[16384];
-          int n;
+          int n, received = 0;
+          long total = c.getContentLengthLong(), last = -1;
           while ((n = in.read(buffer)) != -1) {
             if ((limit -= n) < 0 || Thread.currentThread().isInterrupted()) throw new IOException();
             out.write(buffer, 0, n);
+            received += n;
+            if (download != null) {
+              final int percent = Versions.percent(received, total);
+              long mark = percent < 0 ? received / 262144 : percent;
+              if (mark != last) {
+                last = mark;
+                final int size = received;
+                runOnUiThread(
+                    () -> {
+                      if (isDestroyed()) return;
+                      progress.setIndeterminate(percent < 0);
+                      if (percent >= 0) progress.setProgress(percent);
+                      report =
+                          download.name
+                              + " · "
+                              + (percent < 0 ? ((size + 1023) / 1024) + " KiB" : percent + " %");
+                      status.setText(report);
+                    });
+              }
+            }
           }
         }
         return;
@@ -404,6 +457,15 @@ public class Main extends Activity {
       return;
     }
     running = true;
+    final boolean includeBeta = beta.isChecked();
+    for (int i = 0; i < apps.length; i++) {
+      App a = apps[i];
+      a.preview = false;
+      a.url = originalUrls[i];
+      a.hash = originalHashes[i];
+      a.code = originalCodes[i];
+      a.version = originalVersions[i];
+    }
     report = "GitHub-Releases werden geprüft …";
     draw();
     worker.execute(
@@ -413,13 +475,32 @@ public class Main extends Activity {
             try {
               ByteArrayOutputStream data = new ByteArrayOutputStream();
               fetch(
-                  "https://api.github.com/repos/oskar1mobile/" + a.repo + "/releases/latest",
+                  "https://api.github.com/repos/oskar1mobile/"
+                      + a.repo
+                      + (includeBeta ? "/releases?per_page=20" : "/releases/latest"),
                   data,
-                  1048576);
-              JSONObject release = new JSONObject(data.toString("UTF-8"));
-              String v = release.getString("tag_name").replaceFirst("^v", "");
-              if (!v.matches("[0-9]{1,8}(\\.[0-9]{1,8}){0,3}")) throw new IOException();
-              if (!Versions.newer(v, a.version)) continue;
+                  2097152,
+                  null);
+              String json = data.toString("UTF-8");
+              JSONArray candidates =
+                  includeBeta ? new JSONArray(json) : new JSONArray().put(new JSONObject(json));
+              JSONObject release = null;
+              String best = a.version;
+              for (int k = 0; k < candidates.length(); k++) {
+                JSONObject item = candidates.getJSONObject(k);
+                if (item.optBoolean("draft")) continue;
+                String candidate =
+                    Versions.release(
+                        item.optString("tag_name"), item.optBoolean("prerelease"), includeBeta);
+                if (Versions.newer(candidate, best)) {
+                  best = candidate;
+                  release = item;
+                }
+              }
+              if (candidates.length() == 0) missing++;
+              if (release == null) continue;
+              final String v = best;
+              final boolean preview = release.optBoolean("prerelease");
               JSONArray assets = release.getJSONArray("assets");
               boolean found = false;
               for (int i = 0; i < assets.length(); i++) {
@@ -434,6 +515,7 @@ public class Main extends Activity {
                         a.url = url;
                         a.hash = hash.substring(7);
                         a.version = v;
+                        a.preview = preview;
                         a.code = 0;
                       });
                   found = true;
@@ -457,6 +539,7 @@ public class Main extends Activity {
   }
 
   void finishTask(String s) {
+    progress.setVisibility(View.GONE);
     running = false;
     report = s;
     if (!isDestroyed()) draw();
@@ -464,6 +547,8 @@ public class Main extends Activity {
 
   void download(App a) {
     if (running) return;
+    progress.setVisibility(View.VISIBLE);
+    progress.setIndeterminate(true);
     running = true;
     report = a.name + " wird geladen und geprüft …";
     draw();
@@ -474,7 +559,7 @@ public class Main extends Activity {
             tmp = File.createTempFile("download-", ".apk", getCacheDir());
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             try (OutputStream out = new DigestOutputStream(new FileOutputStream(tmp), digest)) {
-              fetch(a.url, out, 128 * 1024 * 1024);
+              fetch(a.url, out, 128 * 1024 * 1024, a);
             }
             if (!hex(digest.digest()).equals(a.hash)) throw new SecurityException();
             PackageInfo apk =

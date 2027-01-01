@@ -1,8 +1,16 @@
 # NexaStore für Android
 
-Version 0.2 · Android 10 oder neuer · Deutsch · MIT
+Entwicklungsstand 0.3 · Android 10 oder neuer · Deutsch · MIT
 
 NexaStore zeigt Schnittfix, WLAN-Analyzer und den Store selbst. Die App hat eine Suche und Ansichten für installierte Apps und Updates. Über „App-Info“ öffnest du die Android-Einstellungen der jeweiligen App. Die Oberfläche nutzt native Android-Widgets mit eigenem dunklen Design.
+
+## Änderungen seit der [Beta 0.2](https://github.com/oskar1mobile/NexaStore/releases/tag/v0.2-beta)
+
+- Beim Laden erscheint der Fortschritt in Prozent. Ist die Dateigröße unbekannt, zeigt die App die geladene Datenmenge an.
+- Installierte Apps erscheinen mit ihrem Android-Symbol.
+- „Auch Beta-Versionen suchen“ bezieht die letzten 20 GitHub-Veröffentlichungen pro Projekt ein. Die Einstellung ist standardmäßig aus und bleibt auf dem Gerät gespeichert. Vorabversionen dürfen ein Tag wie v0.4-beta mit versionName 0.4 haben. Der Versionsvergleich ist numerisch. Eine reguläre Veröffentlichung mit derselben Versionsnummer wird daher nicht als Update erkannt.
+
+Dieser Entwicklungsstand verwendet weiterhin den Testschlüssel. Für 0.3 ist ein manueller Test auf Android offen. Der Programmcode wird in einem eigenen Branch entwickelt.
 
 ## Testen
 
@@ -33,7 +41,7 @@ bash build.sh
 unset STOREPASS
 ```
 
-Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.2.apk.
+Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.3.apk.
 
 ```bash
 javac -d out/check src/Versions.java tests/Check.java
