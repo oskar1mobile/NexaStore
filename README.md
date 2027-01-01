@@ -1,14 +1,14 @@
 # NexaStore für Android
 
-Entwicklungsstand 0.9 · Android 10 oder neuer · Deutsch · MIT
+Version 0.10 · Android 10 oder neuer · Deutsch · MIT
 
-NexaStore zeigt Schnittfix, WLAN-Analyzer und den Store selbst. Die App hat eine Suche und Ansichten für installierte Apps und Updates. Über „App-Info“ öffnest du die Android-Einstellungen der jeweiligen App. Die Oberfläche nutzt native Android-Widgets mit eigenem dunklen Design.
+NexaStore zeigt Schnittfix, Nexa Analyzer und den Store selbst. Die App hat eine Suche und Ansichten für installierte Apps und Updates. Über „App-Info“ öffnest du die Android-Einstellungen der jeweiligen App. Die Oberfläche nutzt native Android-Widgets mit eigenem dunklen Design.
 
-## Beta 0.9
+## Version 0.10
 
-NexaStore führt die stabile WLAN-Analyzer-App und die neue Beta ab 0.4.0 getrennt. Aktiviere **Auch Beta-Versionen suchen** und tippe auf **Nach Updates suchen**, um verfügbare Vorabversionen zu sehen.
+Nexa Analyzer ist jetzt im regulären Katalog verfügbar. Der alte WLAN-Analyzer 0.1.0 bleibt bei vorhandener Installation separat sichtbar.
 
-Die APK verwendet dieselbe Testsignatur wie 0.8. Paket-ID, Version, Prüfsumme und Signatur werden vor der Installation von Store-Downloads geprüft. Android verlangt eine Bestätigung für die Installation.
+Die APK verwendet dieselbe Testsignatur wie 0.9. Paket-ID, Version, Prüfsumme und Signatur werden vor der Installation von Store-Downloads geprüft. Android verlangt eine Bestätigung für die Installation.
 
 ## Neuerungen gegenüber der [Beta 0.4](https://github.com/oskar1mobile/NexaStore/releases/tag/v0.4-beta)
 
@@ -48,7 +48,7 @@ Dieser Entwicklungsstand verwendet weiterhin den Testschlüssel. Weitere Tests a
 
 Bei aktivierter Startprüfung und auf Knopfdruck fragt die App über HTTPS die neuesten öffentlichen GitHub-Releases der drei Projekte unter oskar1mobile ab. Dabei sieht GitHub unter anderem die IP-Adresse. Die Liste installierter Apps wird nicht übertragen. Keine Analyse-SDKs, keine Werbung und keine Hintergrundinstallation.
 
-Die Startversionen sind Schnittfix 0.2 und WLAN-Analyzer 0.1.0. Der Store enthält nur Links, Prüfsummen und Zertifikatsfingerabdrücke. Heruntergeladene APKs verbleiben im privaten Cache, bis er geleert wird. Die MIT-Lizenz dieses Projekts gilt nicht für die verlinkten Apps.
+Die Startversionen sind Schnittfix 0.2 und Nexa Analyzer 0.7.1. Der Store enthält nur Links, Prüfsummen und Zertifikatsfingerabdrücke. Heruntergeladene APKs verbleiben im privaten Cache, bis er geleert wird. Die MIT-Lizenz dieses Projekts gilt nicht für die verlinkten Apps.
 
 Neue Releases benötigen ein numerisches Tag wie v0.3.0, eine passende versionName ohne v, einen höheren versionCode und eine universelle APK mit GitHub-SHA-256. Der Store wählt die erste passende APK. Änderungen an Dateien im Hauptbranch allein lösen keine Update-Erkennung aus. Ohne Release oder bei API-Limits kann die Übersicht unvollständig sein.
 
@@ -65,7 +65,7 @@ bash build.sh
 unset STOREPASS
 ```
 
-Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.9.apk.
+Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.10.apk.
 
 ```bash
 javac -d out/check src/Versions.java src/UpdateStatus.java src/ApkChecks.java src/Archive.java tests/*.java
@@ -73,7 +73,7 @@ java -cp out/check de.oskar1mobile.nexastore.InstallerCheck
 java -cp out/check de.oskar1mobile.nexastore.UpdateCheck
 java -cp out/check de.oskar1mobile.nexastore.ReleaseCheck
 java -cp out/check de.oskar1mobile.nexastore.Check
-java -cp out/check de.oskar1mobile.nexastore.ArchiveCheck out/NexaStore-0.9.apk
+java -cp out/check de.oskar1mobile.nexastore.ArchiveCheck out/NexaStore-0.10.apk
 ```
 
 Der Quellcode wurde mit generativer KI erstellt. Beiträge und Tests auf echten Geräten sind willkommen.

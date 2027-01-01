@@ -59,11 +59,11 @@ public class Main extends Activity {
           2,
           "c60703182ad304632827fdd1e808f951ff3b3744cdc6f96acf7b49de2d7e39fc",
           "9081c07f307558bc220d6818ee6791e9869b3a61b8c86efc3c3b75c0f274ed87",
-          "/raw/refs/heads/main/downloads/Schnittfix-0.2.apk"),
+          "/releases/download/v0.2/Schnittfix-0.2.apk"),
       new App(
           "Wifi-Analyzer",
           "app.wifianalyzer",
-          "WLAN-Analyzer",
+          "WLAN-Analyzer (Altversion)",
           "Netzwerk · Signalstärke und Funkkanäle vergleichen.",
           "0.1.0",
           1,
@@ -75,15 +75,15 @@ public class Main extends Activity {
           SELF,
           "NexaStore",
           "Store · Deine Android-Apps verwalten.",
-          "0.9",
-          9,
+          "0.10",
+          10,
           "",
           "",
           ""),
       new App(
-          "Wifi-Analyzer", "app.wifianalyzer.beta", "WLAN-Analyzer Beta",
-          "Separate Testreihe ab 0.4.0 · Verbindungstest und Signalverlauf.",
-          "0.4.0", 4, "", "a1acf452929e9a7c59501cd2f8bddbaa739903ccc03c9f2023c70447af5e1069", "")
+          "Wifi-Analyzer", "app.wifianalyzer.beta", "Nexa Analyzer",
+          "WLAN und Mobilfunk · Signalqualität, Kanäle und Speedtest.",
+          "0.7.1", 8, "17aa739113ba3574aa730133e4a08163e34d26cd7161bef76ad3935225b15949", "a1acf452929e9a7c59501cd2f8bddbaa739903ccc03c9f2023c70447af5e1069", "/releases/download/nexa-v0.7.1/Nexa-Analyzer-0.7.1.apk")
     };
   }
 
@@ -173,7 +173,7 @@ public class Main extends Activity {
     logo.setImageResource(getApplicationInfo().icon);
     top.addView(logo, dp(44), dp(44));
     grow(label(top, " NexaStore", 26, WHITE, true));
-    label(top, "DEV  0.9", 13, LIME, true);
+    label(top, "0.10", 13, LIME, true);
     LinearLayout tools = box(page, true, 16);
     button(
         tools,
@@ -307,7 +307,7 @@ public class Main extends Activity {
     String term = search.getText().toString().trim().toLowerCase(Locale.ROOT);
     for (App a : apps) {
       PackageInfo pi = installed(a);
-      if (a == apps[3] && pi == null && (a.hash.isEmpty() || !beta.isChecked())) continue;
+      if (a == apps[1] && pi == null) continue;
       boolean update = !a.hash.isEmpty() &&
           pi != null
               && (a.code > 0
@@ -441,13 +441,13 @@ public class Main extends Activity {
     };
     String[] tips = {
       "Schalte den Demo-Modus aus. Prüfe, ob WLAN und Standortdienste aktiv sind. Erlaube dem"
-          + " WLAN-Analyzer beim Verwenden den genauen Standort. Öffne die App erneut und starte"
+          + " Analyzer beim Verwenden den genauen Standort. Öffne die App erneut und starte"
           + " einen Scan.",
       "Miss direkt am Router und dann am Problemort. Vergleiche denselben Zugangspunkt im selben"
           + " Frequenzband. −55 dBm ist stärker als −75 dBm.\n\n"
           + "Teste bei deutlichem Abfall eine freiere Routerposition oder einen Mesh-Punkt auf"
           + " halber Strecke mit gutem Empfang.",
-      "Öffne das Kanaldiagramm im WLAN-Analyzer. Vergleiche mehrere frische Scans am selben Ort."
+      "Öffne das Kanaldiagramm im Analyzer. Vergleiche mehrere frische Scans am selben Ort."
           + " Achte auf starke überlappende Netze und die Kanalbreite.\n\n"
           + "Wechselt die Empfehlung ständig, lass die Automatik aktiv. Vergleiche bei einem"
           + " Wechsel die Leistung vorher und nachher.",
@@ -521,7 +521,7 @@ public class Main extends Activity {
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(8000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "NexaStore-Android/0.9");
+        c.setRequestProperty("User-Agent", "NexaStore-Android/0.10");
         int rc = c.getResponseCode();
         if (rc == 404) throw new FileNotFoundException();
         if (rc >= 300 && rc < 400) {
@@ -618,7 +618,7 @@ public class Main extends Activity {
           int errors = 0;
           StringBuilder details = new StringBuilder();
           for (App a : apps) {
-            if (a == apps[3] && !includeBeta) continue;
+            if (a == apps[1]) continue;
             try {
               ByteArrayOutputStream data = new ByteArrayOutputStream();
               fetch(
@@ -629,7 +629,7 @@ public class Main extends Activity {
               String json = data.toString("UTF-8");
               JSONArray candidates = new JSONArray(json);
               JSONObject release = null;
-              UpdateStatus.Scan scan = new UpdateStatus.Scan(a == apps[3] ? "0.3.0" : a.version, includeBeta);
+              UpdateStatus.Scan scan = new UpdateStatus.Scan(a.version, includeBeta);
               for (int k = 0; k < candidates.length(); k++) {
                 JSONObject item = candidates.getJSONObject(k);
                 if (!Versions.wifiChannel(a.id, item.getString("tag_name"), item.getBoolean("prerelease"))) continue;

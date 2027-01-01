@@ -1,0 +1,28 @@
+name: Release NexaStore 0.10
+on:
+  push:
+    branches: [release/v0.10]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: APK prüfen, veröffentlichen und erneut herunterladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo 'dcd4578b6f69a89d6135e505da073495b2e5f213f975c3c6e0ac6b5c2d810e21  dist/NexaStore-0.10.apk' | sha256sum -c -
+          cat > "$RUNNER_TEMP/notes.md" <<'END'
+          Android ab Version 10. Aktualisiert NexaStore 0.9 mit demselben Testschlüssel. Nexa Analyzer 0.7.1 ist ohne Beta-Option verfügbar. Bestehende Installationen der älteren WLAN-App bleiben separat. Schnittfix 0.2 wird direkt aus dem GitHub-Release geladen. Bitte zuerst den Store aktualisieren und anschließend nach Updates suchen.
+          
+          SHA-256 · `dcd4578b6f69a89d6135e505da073495b2e5f213f975c3c6e0ac6b5c2d810e21`
+          END
+          gh release create 'v0.10' 'dist/NexaStore-0.10.apk' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NexaStore 0.10' --latest --notes-file "$RUNNER_TEMP/notes.md"
+          gh release download 'v0.10' -R "$GITHUB_REPOSITORY" -p 'NexaStore-0.10.apk' -D "$RUNNER_TEMP"
+          echo "dcd4578b6f69a89d6135e505da073495b2e5f213f975c3c6e0ac6b5c2d810e21  $RUNNER_TEMP/NexaStore-0.10.apk" | sha256sum -c -
+          gh release view 'v0.10' -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,url | jq -e 'select(.isDraft == false and .isPrerelease == false)'

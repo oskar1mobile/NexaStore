@@ -23,7 +23,7 @@ if [ ! -e "$KEY" ]; then
  if [ "$KEY" != out/test.p12 ]; then echo "Keystore fehlt"; exit 1; fi
  keytool -genkeypair -keystore "$KEY" -alias nexatest -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=NexaStore Test" -storepass:env STOREPASS
 fi
-APK=out/NexaStore-0.9.apk
+APK=out/NexaStore-0.10.apk
 "$BT/apksigner" sign --ks "$KEY" --ks-pass env:STOREPASS --out "$APK" "$T/aligned.apk"
 "$BT/apksigner" verify --verbose --print-certs "$APK"
 sha256sum "$APK"

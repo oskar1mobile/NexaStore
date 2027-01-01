@@ -15,6 +15,9 @@ public class ReleaseCheck {
     check(!Versions.wifiChannel("app.wifianalyzer.beta", "v0.5.0", false));
     check(Versions.wifiChannel("app.wifianalyzer.beta", "v0.4.0-beta", true));
     check(Versions.wifiChannel("app.wifianalyzer.beta", "v0.4.1", true));
+    check(!Versions.wifiChannel("app.wifianalyzer","nexa-v0.7.1",false));
+    check(Versions.wifiChannel("app.wifianalyzer.beta","nexa-v0.7.1",false));
+    check("0.7.1".equals(Versions.release("nexa-v0.7.1",false,false)));
     UpdateStatus.Scan scan = new UpdateStatus.Scan("0.2", false);
 
     check(scan.note().contains("kein GitHub"));
