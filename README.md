@@ -1,20 +1,52 @@
 # NexaStore für Android
 
-Version 0.2 · Android 10 oder neuer · Deutsch · MIT
+Entwicklungsstand 0.9 · Android 10 oder neuer · Deutsch · MIT
 
 NexaStore zeigt Schnittfix, WLAN-Analyzer und den Store selbst. Die App hat eine Suche und Ansichten für installierte Apps und Updates. Über „App-Info“ öffnest du die Android-Einstellungen der jeweiligen App. Die Oberfläche nutzt native Android-Widgets mit eigenem dunklen Design.
+
+## Beta 0.9
+
+NexaStore führt die stabile WLAN-Analyzer-App und die neue Beta ab 0.4.0 getrennt. Aktiviere **Auch Beta-Versionen suchen** und tippe auf **Nach Updates suchen**, um verfügbare Vorabversionen zu sehen.
+
+Die APK verwendet dieselbe Testsignatur wie 0.8. Paket-ID, Version, Prüfsumme und Signatur werden vor der Installation von Store-Downloads geprüft. Android verlangt eine Bestätigung für die Installation.
+
+## Neuerungen gegenüber der [Beta 0.4](https://github.com/oskar1mobile/NexaStore/releases/tag/v0.4-beta)
+
+- **Paket öffnen** erkennt einzelne APKs und experimentell unverschlüsselte ZIP-basierte XAPK-, APKM- oder APKS-Dateien. Die Dateiauswahl zeigt alle Dateien, da einige Dateimanager keine eigenen Typen für diese Archive melden.
+- **Quellen** speichert öffentliche GitHub-Projekte als Inhaber/Projekt. Über „Releases“ wählst du APKs aus den letzten zehn Releases mit GitHub-SHA-256. Die Prüfsumme bestätigt die Übereinstimmung mit dem Download. Prüfe selbst, ob du dem Herausgeber vertraust. Eigene Quellen werden manuell abgefragt und erhalten keine automatischen Updates.
+- **Downloads** zeigt bis zu 30 lokale Download-Ergebnisse. Der Verlauf kann gelöscht werden. Er dokumentiert keine Installationen.
+- **Einstellungen** steuert die Suche beim Start, Betas und optionale Android-Benachrichtigungen bei gefundenen Updates für die drei integrierten Apps. Es gibt keinen periodischen Hintergrunddienst.
+
+## Integrierter Installer
+
+Öffne über „Paket öffnen“ eine einzelne APK bis 512 MiB. Alternativ kannst du im Dateimanager „Öffnen mit“ und „NexaStore Installer“ wählen, sofern er das APK-Format und die Auswahl der App unterstützt. Dafür ist kein allgemeiner Speicherzugriff nötig. Store-Downloads öffnen dieselbe Vorschau.
+
+Die Vorschau zeigt App-Symbol, Name, Version, Paketname, Größe, Mindest-API, angeforderte Berechtigungen und Fingerabdrücke für Datei und Zertifikat. Ein unbekannter Hash belegt keine Herkunft. Vertraue nur bekannten Quellen. Die Prüfung ersetzt keinen Malware-Scan. Bei lokalen Dateien wird der Hash mit passenden eingebauten Katalogversionen verglichen. Android kann die Sichtbarkeit installierter Apps einschränken und prüft das Paket abschließend selbst.
+
+Nach „Installieren“ oder „Aktualisieren“ zeigt der Balken das Kopieren in die Android-Installationssitzung. Android fordert eine Bestätigung an. Danach erscheint das Ergebnis. Bei einem Selbstupdate kann Android NexaStore beenden. Lokale Dateien werden in den privaten Cache kopiert und bei normalem Schließen wieder entfernt.
+
+Archive dürfen bis zu 64 APKs und 512 MiB entpackte APK-Daten enthalten. Nur ein zusammengehöriger, bereits für das Gerät ausgewählter Satz aus Basis-APK und optionalen Splits wird unterstützt, sofern Android den Satz als Paket lesen kann. Keine automatische Geräteauswahl aus mehreren Varianten, keine verschlüsselten Archive und keine OBB-Daten. Der Archivtest prüft das Entpacken. Eine Installation der Splits auf einem Android-Gerät steht noch aus. APKs mit mehreren gleichzeitigen Signaturen oder geändertem Zertifikat können abgelehnt werden.
+
+## Änderungen seit der [Beta 0.2](https://github.com/oskar1mobile/NexaStore/releases/tag/v0.2-beta)
+
+- Beim Laden erscheint der Fortschritt in Prozent. Ist die Dateigröße unbekannt, zeigt die App die geladene Datenmenge an.
+- Installierte Apps erscheinen mit ihrem Android-Symbol.
+- „Auch Beta-Versionen suchen“ bezieht die letzten 20 GitHub-Veröffentlichungen pro Projekt ein. Die Einstellung ist standardmäßig aus und bleibt auf dem Gerät gespeichert. Vorabversionen dürfen ein Tag wie v0.4-beta mit versionName 0.4 haben. Der Versionsvergleich ist numerisch. Eine reguläre Veröffentlichung mit derselben Versionsnummer wird daher nicht als Update erkannt.
+
+Dieser Entwicklungsstand verwendet weiterhin den Testschlüssel. Weitere Tests auf Android sind willkommen. Der Programmcode wird in einem eigenen Branch entwickelt.
 
 ## Testen
 
 1. Installiere die signierte Test-APK auf einem Testgerät. Die Installation der Beta ist noch nicht auf einem Gerät verifiziert.
-2. Suche nach „WLAN“ und tippe auf „Laden“. Der Store prüft den Download. Erst nach „Weiter“ startet der Weg zum Android-Installer. Erlaube NexaStore die Installation nur, wenn du der Quelle vertraust. Du kannst diese Berechtigung danach wieder entziehen.
+2. Suche nach „WLAN“ und tippe auf „Laden“. Der Store prüft den Download. Die Vorschau öffnet sich vor der Installation. Erlaube NexaStore die Installation nur, wenn du der Quelle vertraust. Du kannst diese Berechtigung danach wieder entziehen.
 3. Brich einmal ab und prüfe, ob die App weiterhin als verfügbar erscheint. Bestätige erst beim nächsten Test die Installation.
 4. Kontrolliere „Installiert“, „Öffnen“ und „App-Info“. Probiere den Ablauf auch mit Schnittfix aus.
-5. Prüfe im Flugmodus, ob der lokale Katalog erhalten bleibt und die App über Fehler informiert.
+5. Öffne eine bekannte APK über die Schaltfläche und den Dateimanager. Vergleiche die Prüfsumme, brich den Vorgang ab und teste anschließend die Android-Bestätigung.
+6. Prüfe im Flugmodus, ob der lokale Katalog erhalten bleibt und die App über Fehler informiert.
 
 ## Downloads und Updates
 
-Beim Start und auf Knopfdruck fragt die App über HTTPS die neuesten öffentlichen GitHub-Releases der drei Projekte unter oskar1mobile ab. Dabei sieht GitHub unter anderem die IP-Adresse. Die Liste installierter Apps wird nicht übertragen. Keine Analyse-SDKs, keine Werbung und keine Hintergrundinstallation.
+Bei aktivierter Startprüfung und auf Knopfdruck fragt die App über HTTPS die neuesten öffentlichen GitHub-Releases der drei Projekte unter oskar1mobile ab. Dabei sieht GitHub unter anderem die IP-Adresse. Die Liste installierter Apps wird nicht übertragen. Keine Analyse-SDKs, keine Werbung und keine Hintergrundinstallation.
 
 Die Startversionen sind Schnittfix 0.2 und WLAN-Analyzer 0.1.0. Der Store enthält nur Links, Prüfsummen und Zertifikatsfingerabdrücke. Heruntergeladene APKs verbleiben im privaten Cache, bis er geleert wird. Die MIT-Lizenz dieses Projekts gilt nicht für die verlinkten Apps.
 
@@ -33,11 +65,20 @@ bash build.sh
 unset STOREPASS
 ```
 
-Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.2.apk.
+Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.9.apk.
 
 ```bash
-javac -d out/check src/Versions.java tests/Check.java
+javac -d out/check src/Versions.java src/UpdateStatus.java src/ApkChecks.java src/Archive.java tests/*.java
+java -cp out/check de.oskar1mobile.nexastore.InstallerCheck
+java -cp out/check de.oskar1mobile.nexastore.UpdateCheck
+java -cp out/check de.oskar1mobile.nexastore.ReleaseCheck
 java -cp out/check de.oskar1mobile.nexastore.Check
+java -cp out/check de.oskar1mobile.nexastore.ArchiveCheck out/NexaStore-0.9.apk
 ```
 
 Der Quellcode wurde mit generativer KI erstellt. Beiträge und Tests auf echten Geräten sind willkommen.
+
+## Feedback und WLAN-Hilfe
+
+Jede App bietet Hilfeanfragen, Fehlermeldungen, Vorschläge und bisherige Beiträge über GitHub Issues. Entwürfe enthalten App-Name und installierte Version. Erst nach manueller Bestätigung wird GitHub geöffnet. Die lokale WLAN-Hilfe gibt Tipps ohne eigene Messungen.
+Die Suche vergleicht die ersten 20 Einträge der GitHub-Release-Liste je App. Leere Listen und ausgeschlossene Vorabversionen sind Hinweise. HTTP-Fehler bleiben sichtbar.

@@ -1,0 +1,21 @@
+name: NexaStore 0.9 Beta veröffentlichen
+on:
+  push:
+    branches: ['release/v0.9-beta']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Geprüfte APK als Vorabversion veröffentlichen
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          echo '369eb7493cff962e4fb51ff825d0f014db260e3240956d4faeb7fcde42690571  NexaStore-0.9-Test.apk' | sha256sum -c -
+          gh release create 'v0.9-beta' 'NexaStore-0.9-Test.apk' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title 'NexaStore 0.9 Beta' --notes-file NOTES.md

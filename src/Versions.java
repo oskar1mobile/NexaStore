@@ -1,6 +1,24 @@
 package de.oskar1mobile.nexastore;
 
 final class Versions {
+  static boolean wifiChannel(String id, String tag, boolean preview) {
+    if ("app.wifianalyzer".equals(id)) return !preview;
+    if (!"app.wifianalyzer.beta".equals(id)) return true;
+    String version = release(tag, preview, true);
+    return preview && version != null && !newer("0.4.0", version);
+  }
+
+  static int percent(int received, long total) {
+    return total <= 0 ? -1 : (int) Math.min(100, 100L * received / total);
+  }
+
+  static String release(String tag, boolean preview, boolean enabled) {
+    if (preview && !enabled) return null;
+    String number = tag.replaceFirst("^v", "");
+    if (preview) number = number.replaceFirst("-beta$", "");
+    return number.matches("[0-9]{1,8}(\\.[0-9]{1,8}){0,3}") ? number : null;
+  }
+
   static boolean newer(String left, String right) {
     if (left == null
         || right == null
