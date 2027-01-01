@@ -1,8 +1,18 @@
 # NexaStore für Android
 
-Entwicklungsstand 0.3 · Android 10 oder neuer · Deutsch · MIT
+Entwicklungsstand 0.4 · Android 10 oder neuer · Deutsch · MIT
 
 NexaStore zeigt Schnittfix, WLAN-Analyzer und den Store selbst. Die App hat eine Suche und Ansichten für installierte Apps und Updates. Über „App-Info“ öffnest du die Android-Einstellungen der jeweiligen App. Die Oberfläche nutzt native Android-Widgets mit eigenem dunklen Design.
+
+## Integrierter Installer in 0.4
+
+Öffne über „APK öffnen“ eine einzelne APK bis 512 MiB. Alternativ kannst du im Dateimanager „Öffnen mit“ und „NexaStore Installer“ wählen, sofern er das APK-Format und die Auswahl der App unterstützt. Dafür ist kein allgemeiner Speicherzugriff nötig. Store-Downloads öffnen dieselbe Vorschau.
+
+Die Vorschau zeigt App-Symbol, Name, Version, Paketname, Größe, Mindest-API, angeforderte Berechtigungen und Fingerabdrücke für Datei und Zertifikat. Ein unbekannter Hash belegt keine Herkunft. Vertraue nur bekannten Quellen. Die Prüfung ersetzt keinen Malware-Scan. Bei lokalen Dateien wird der Hash mit passenden eingebauten Katalogversionen verglichen. Android kann die Sichtbarkeit installierter Apps einschränken und prüft das Paket abschließend selbst.
+
+Nach „Installieren“ oder „Aktualisieren“ zeigt der Balken das Kopieren in die Android-Installationssitzung. Android fordert eine Bestätigung an. Danach erscheint das Ergebnis. Bei einem Selbstupdate kann Android NexaStore beenden. Lokale Dateien werden in den privaten Cache kopiert und bei normalem Schließen wieder entfernt.
+
+Nur einzelne APKs werden unterstützt. Keine Split-Pakete, APKS, APKM oder XAPK. APKs mit mehreren gleichzeitigen Signaturen oder geändertem Zertifikat können abgelehnt werden.
 
 ## Änderungen seit der [Beta 0.2](https://github.com/oskar1mobile/NexaStore/releases/tag/v0.2-beta)
 
@@ -10,15 +20,16 @@ NexaStore zeigt Schnittfix, WLAN-Analyzer und den Store selbst. Die App hat eine
 - Installierte Apps erscheinen mit ihrem Android-Symbol.
 - „Auch Beta-Versionen suchen“ bezieht die letzten 20 GitHub-Veröffentlichungen pro Projekt ein. Die Einstellung ist standardmäßig aus und bleibt auf dem Gerät gespeichert. Vorabversionen dürfen ein Tag wie v0.4-beta mit versionName 0.4 haben. Der Versionsvergleich ist numerisch. Eine reguläre Veröffentlichung mit derselben Versionsnummer wird daher nicht als Update erkannt.
 
-Dieser Entwicklungsstand verwendet weiterhin den Testschlüssel. Für 0.3 ist ein manueller Test auf Android offen. Der Programmcode wird in einem eigenen Branch entwickelt.
+Dieser Entwicklungsstand verwendet weiterhin den Testschlüssel. Für 0.4 ist ein manueller Test auf Android offen. Der Programmcode wird in einem eigenen Branch entwickelt.
 
 ## Testen
 
 1. Installiere die signierte Test-APK auf einem Testgerät. Die Installation der Beta ist noch nicht auf einem Gerät verifiziert.
-2. Suche nach „WLAN“ und tippe auf „Laden“. Der Store prüft den Download. Erst nach „Weiter“ startet der Weg zum Android-Installer. Erlaube NexaStore die Installation nur, wenn du der Quelle vertraust. Du kannst diese Berechtigung danach wieder entziehen.
+2. Suche nach „WLAN“ und tippe auf „Laden“. Der Store prüft den Download. Die Vorschau öffnet sich vor der Installation. Erlaube NexaStore die Installation nur, wenn du der Quelle vertraust. Du kannst diese Berechtigung danach wieder entziehen.
 3. Brich einmal ab und prüfe, ob die App weiterhin als verfügbar erscheint. Bestätige erst beim nächsten Test die Installation.
 4. Kontrolliere „Installiert“, „Öffnen“ und „App-Info“. Probiere den Ablauf auch mit Schnittfix aus.
-5. Prüfe im Flugmodus, ob der lokale Katalog erhalten bleibt und die App über Fehler informiert.
+5. Öffne eine bekannte APK über die Schaltfläche und den Dateimanager. Vergleiche die Prüfsumme, brich den Vorgang ab und teste anschließend die Android-Bestätigung.
+6. Prüfe im Flugmodus, ob der lokale Katalog erhalten bleibt und die App über Fehler informiert.
 
 ## Downloads und Updates
 
@@ -41,10 +52,11 @@ bash build.sh
 unset STOREPASS
 ```
 
-Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.3.apk.
+Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.4.apk.
 
 ```bash
-javac -d out/check src/Versions.java tests/Check.java
+javac -d out/check src/Versions.java src/ApkChecks.java tests/*.java
+java -cp out/check de.oskar1mobile.nexastore.InstallerCheck
 java -cp out/check de.oskar1mobile.nexastore.Check
 ```
 

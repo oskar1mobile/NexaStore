@@ -46,38 +46,43 @@ public class Main extends Activity {
     }
   }
 
-  App[] apps = {
-    new App(
-        "Schnittfix",
-        "de.schnittfix.local",
-        "Schnittfix",
-        "Video · Stille und Pausen aus MP4-Clips entfernen.",
-        "0.2",
-        2,
-        "c60703182ad304632827fdd1e808f951ff3b3744cdc6f96acf7b49de2d7e39fc",
-        "9081c07f307558bc220d6818ee6791e9869b3a61b8c86efc3c3b75c0f274ed87",
-        "/raw/refs/heads/main/downloads/Schnittfix-0.2.apk"),
-    new App(
-        "Wifi-Analyzer",
-        "app.wifianalyzer",
-        "WLAN-Analyzer",
-        "Netzwerk · Signalstärke und Funkkanäle vergleichen.",
-        "0.1.0",
-        1,
-        "37dbd6aa1dd635f331a4c23b66108daaae9f615656bfb94a0a05acfd2fbae09d",
-        "bf4e723c41179dc109cfa393c1c17d5d8ae043121351fc3e6e6ea6d83ea619da",
-        "/releases/download/v0.1.0/WLAN-Analyzer.apk"),
-    new App(
-        "NexaStore",
-        SELF,
-        "NexaStore",
-        "Store · Deine Android-Apps verwalten.",
-        "0.3",
-        3,
-        "",
-        "",
-        "")
-  };
+  App[] apps = catalog();
+
+  static App[] catalog() {
+    return new App[] {
+      new App(
+          "Schnittfix",
+          "de.schnittfix.local",
+          "Schnittfix",
+          "Video · Stille und Pausen aus MP4-Clips entfernen.",
+          "0.2",
+          2,
+          "c60703182ad304632827fdd1e808f951ff3b3744cdc6f96acf7b49de2d7e39fc",
+          "9081c07f307558bc220d6818ee6791e9869b3a61b8c86efc3c3b75c0f274ed87",
+          "/raw/refs/heads/main/downloads/Schnittfix-0.2.apk"),
+      new App(
+          "Wifi-Analyzer",
+          "app.wifianalyzer",
+          "WLAN-Analyzer",
+          "Netzwerk · Signalstärke und Funkkanäle vergleichen.",
+          "0.1.0",
+          1,
+          "37dbd6aa1dd635f331a4c23b66108daaae9f615656bfb94a0a05acfd2fbae09d",
+          "bf4e723c41179dc109cfa393c1c17d5d8ae043121351fc3e6e6ea6d83ea619da",
+          "/releases/download/v0.1.0/WLAN-Analyzer.apk"),
+      new App(
+          "NexaStore",
+          SELF,
+          "NexaStore",
+          "Store · Deine Android-Apps verwalten.",
+          "0.4",
+          4,
+          "",
+          "",
+          "")
+    };
+  }
+
   final ExecutorService worker = Executors.newSingleThreadExecutor();
   LinearLayout list, tabs;
   TextView status;
@@ -90,7 +95,7 @@ public class Main extends Activity {
   EditText search;
   int filter;
   boolean running, visible;
-  App pending, ready;
+  App ready;
   String report = "Lokaler Katalog";
 
   int dp(int value) {
@@ -163,7 +168,12 @@ public class Main extends Activity {
     logo.setImageResource(getApplicationInfo().icon);
     top.addView(logo, dp(44), dp(44));
     grow(label(top, " NexaStore", 26, WHITE, true));
-    label(top, "DEV  0.3", 13, LIME, true);
+    label(top, "DEV  0.4", 13, LIME, true);
+    button(
+        box(page, true, 16),
+        "APK öffnen",
+        true,
+        () -> startActivityForResult(new Intent(this, Installer.class), 44));
     search = new EditText(this);
     search.setHint("Apps suchen");
     search.setHintTextColor(MUTED);
@@ -219,12 +229,7 @@ public class Main extends Activity {
     super.onResume();
     visible = true;
     draw();
-    if (pending != null) {
-      App a = pending;
-      pending = null;
-      if (getPackageManager().canRequestPackageInstalls()) install(a);
-      else message("Installation wurde nicht erlaubt.");
-    } else if (ready != null) {
+    if (ready != null) {
       App a = ready;
       ready = null;
       confirm(a);
@@ -255,7 +260,7 @@ public class Main extends Activity {
     return b.toString();
   }
 
-  String signer(PackageInfo p) {
+  static String signer(PackageInfo p) {
     try {
       android.content.pm.Signature[] s = p.signingInfo.getApkContentsSigners();
       if (s.length == 1)
@@ -406,7 +411,7 @@ public class Main extends Activity {
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(8000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "NexaStore-Android/0.3");
+        c.setRequestProperty("User-Agent", "NexaStore-Android/0.4");
         int rc = c.getResponseCode();
         if (rc == 404) throw new FileNotFoundException();
         if (rc >= 300 && rc < 400) {
@@ -599,35 +604,6 @@ public class Main extends Activity {
   }
 
   void confirm(App a) {
-    new AlertDialog.Builder(this)
-        .setTitle(a.name + " " + a.version)
-        .setMessage(
-            "Prüfsumme, Paketname, Version und Testsignatur stimmen. Android fragt vor der"
-                + " Installation nach deiner Bestätigung.")
-        .setPositiveButton(
-            "Weiter",
-            (d, w) -> {
-              if (getPackageManager().canRequestPackageInstalls()) install(a);
-              else {
-                pending = a;
-                launch(
-                    new Intent(
-                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + SELF)));
-              }
-            })
-        .setNegativeButton("Abbrechen", null)
-        .show();
-  }
-
-  void install(App a) {
-    if (!new File(getCacheDir(), a.hash + ".apk").isFile()) {
-      message("Bitte lade die APK erneut.");
-      return;
-    }
-    Uri uri = Uri.parse("content://" + SELF + ".apks/" + a.hash + ".apk");
-    launch(
-        new Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+    startActivityForResult(new Intent(this, Installer.class).putExtra("verified", a.hash), 44);
   }
 }
