@@ -1,0 +1,28 @@
+name: Release NexaStore 0.11
+on:
+  push:
+    branches: [release/v0.11]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: APK prüfen, veröffentlichen und erneut herunterladen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo '7d21ac3f34359da27850ab50a35ebc79fd489dba4a4c36af4e0e864c8d4c8669  dist/NexaStore-0.11.apk' | sha256sum -c -
+          cat > "$RUNNER_TEMP/notes.md" <<'END'
+          Schnittfix, Nexa Analyzer und NexaStore lassen sich einzeln oder über „Quellen“ gemeinsam in Obtainium hinzufügen. Bestätige den Import in Obtainium. Direkte Downloads und die Updateprüfung im Store bleiben verfügbar. Android 10 oder neuer. Gleicher Testschlüssel wie bei 0.10. Wer bereits 0.11 Test verwendet, kann diese APK manuell darüber installieren.
+          
+          SHA-256 · `7d21ac3f34359da27850ab50a35ebc79fd489dba4a4c36af4e0e864c8d4c8669`
+          END
+          gh release create 'v0.11' 'dist/NexaStore-0.11.apk' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'NexaStore 0.11' --latest --notes-file "$RUNNER_TEMP/notes.md"
+          gh release download 'v0.11' -R "$GITHUB_REPOSITORY" -p 'NexaStore-0.11.apk' -D "$RUNNER_TEMP"
+          echo "7d21ac3f34359da27850ab50a35ebc79fd489dba4a4c36af4e0e864c8d4c8669  $RUNNER_TEMP/NexaStore-0.11.apk" | sha256sum -c -
+          gh release view 'v0.11' -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,url | jq -e 'select(.isDraft == false and .isPrerelease == false)'

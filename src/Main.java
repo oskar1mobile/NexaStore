@@ -75,8 +75,8 @@ public class Main extends Activity {
           SELF,
           "NexaStore",
           "Store · Deine Android-Apps verwalten.",
-          "0.10",
-          10,
+          "0.11",
+          12,
           "",
           "",
           ""),
@@ -173,7 +173,7 @@ public class Main extends Activity {
     logo.setImageResource(getApplicationInfo().icon);
     top.addView(logo, dp(44), dp(44));
     grow(label(top, " NexaStore", 26, WHITE, true));
-    label(top, "0.10", 13, LIME, true);
+    label(top, "0.11", 13, LIME, true);
     LinearLayout tools = box(page, true, 16);
     button(
         tools,
@@ -369,6 +369,8 @@ public class Main extends Activity {
                     new Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + a.id))));
+      if (a != apps[1] && valid)
+        button(box(card, true, 8), "In Obtainium hinzufügen", false, () -> obtain(a));
       button(box(card, true, 8), "Feedback & Support", false, () -> support(a));
       if ((a == apps[1] || a == apps[3])) button(box(card, true, 8), "WLAN-Hilfe", false, () -> wifiHelp(a));
     }
@@ -475,6 +477,33 @@ public class Main extends Activity {
         .show();
   }
 
+  JSONObject obtainConfig(App app) throws JSONException {
+    return new JSONObject().put("id", app.id).put("url", ROOT + app.repo)
+        .put("author", "oskar1mobile").put("name", app.name);
+  }
+
+  void obtain(App app) {
+    try {
+      String link;
+      if (app == null) {
+        JSONArray configs = new JSONArray();
+        for (int i : new int[]{0, 3, 2}) configs.put(obtainConfig(apps[i]));
+        link = "obtainium://apps/" + Uri.encode(configs.toString());
+      } else {
+        link = "obtainium://app/" + Uri.encode(obtainConfig(app).toString());
+      }
+      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
+    } catch (ActivityNotFoundException e) {
+      new AlertDialog.Builder(this).setTitle("Obtainium fehlt")
+          .setMessage("Installiere Obtainium für die Updateprüfung über GitHub oder nutze NexaStore wie bisher.")
+          .setPositiveButton("Zu Obtainium", (d,w) -> launch(new Intent(Intent.ACTION_VIEW,
+              Uri.parse("https://obtainium.imranr.dev/"))))
+          .setNegativeButton("Zurück", null).show();
+    } catch (JSONException | SecurityException e) {
+      message("Import konnte nicht gestartet werden.");
+    }
+  }
+
   void detail(App a) {
     new AlertDialog.Builder(this)
         .setTitle(a.name)
@@ -521,7 +550,7 @@ public class Main extends Activity {
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(8000);
         c.setReadTimeout(15000);
-        c.setRequestProperty("User-Agent", "NexaStore-Android/0.10");
+        c.setRequestProperty("User-Agent", "NexaStore-Android/0.11");
         int rc = c.getResponseCode();
         if (rc == 404) throw new FileNotFoundException();
         if (rc >= 300 && rc < 400) {
@@ -888,6 +917,8 @@ public class Main extends Activity {
     panel.setPadding(dp(18), dp(8), dp(18), dp(10));
     ScrollView scroll = new ScrollView(this);
     scroll.addView(panel);
+    button(box(panel, true, 8), "Alle 3 in Obtainium hinzufügen", false, () -> obtain(null));
+    label(panel, "Schnittfix, Nexa Analyzer und NexaStore · ohne Altversion und eigene Quellen", 14, MUTED, false);
     label(panel, "Öffentliche GitHub-Projekte", 17, LIME, true);
     label(
         panel,

@@ -1,8 +1,14 @@
 # NexaStore für Android
 
-Version 0.10 · Android 10 oder neuer · Deutsch · MIT
+Version 0.11 · Android 10 oder neuer · Deutsch · MIT
 
 NexaStore zeigt Schnittfix, Nexa Analyzer und den Store selbst. Die App hat eine Suche und Ansichten für installierte Apps und Updates. Über „App-Info“ öffnest du die Android-Einstellungen der jeweiligen App. Die Oberfläche nutzt native Android-Widgets mit eigenem dunklen Design.
+
+## Version 0.11
+
+Schnittfix, Nexa Analyzer und NexaStore lassen sich einzeln oder über „Quellen“ gemeinsam in Obtainium hinzufügen. Bestätige den Import in Obtainium. Direkte Downloads und die Updateprüfung im Store bleiben verfügbar. Android 10 oder neuer. Gleicher Testschlüssel wie bei 0.10. Wer bereits 0.11 Test verwendet, kann diese APK manuell darüber installieren.
+
+Beim Öffnen des Links erhält Obtainium die ausgewählten öffentlichen App-Namen, Paketnamen und GitHub-Quellen. Der Import enthält keine eigenen Quellen und keine WLAN-Altversion.
 
 ## Version 0.10
 
@@ -65,7 +71,7 @@ bash build.sh
 unset STOREPASS
 ```
 
-Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.10.apk.
+Der erste Lauf erzeugt einen lokalen Testschlüssel in out/test.p12. Für spätere Builds denselben Schlüssel und dasselbe Passwort verwenden. Für einen eigenen vorhandenen Keystore KEY auf dessen Pfad setzen. Schlüssel und Passwort privat sichern und niemals einchecken. Die fertige Datei liegt unter out/NexaStore-0.11.apk.
 
 ```bash
 javac -d out/check src/Versions.java src/UpdateStatus.java src/ApkChecks.java src/Archive.java tests/*.java
@@ -73,7 +79,7 @@ java -cp out/check de.oskar1mobile.nexastore.InstallerCheck
 java -cp out/check de.oskar1mobile.nexastore.UpdateCheck
 java -cp out/check de.oskar1mobile.nexastore.ReleaseCheck
 java -cp out/check de.oskar1mobile.nexastore.Check
-java -cp out/check de.oskar1mobile.nexastore.ArchiveCheck out/NexaStore-0.10.apk
+java -cp out/check de.oskar1mobile.nexastore.ArchiveCheck out/NexaStore-0.11.apk
 ```
 
 Der Quellcode wurde mit generativer KI erstellt. Beiträge und Tests auf echten Geräten sind willkommen.
